@@ -1,23 +1,24 @@
 package s3
 
 import (
-	"bytes"
-	"github.com/aws/aws-sdk-go/service/s3"
+	"context"
+	"fmt"
 	"io"
+
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
-func DownloadFromS3(client *s3.S3, bucket, key string) ([]byte, error) {
-	getObjectParams := CreateGetObjectParams(bucket, key)
-
-	result, err := client.GetObject(getObjectParams)
+// DownloadFromS3 reads the whole object at bucket/key into memory.
+func DownloadFromS3(ctx context.Context, client *s3.Client, bucket, key string) ([]byte, error) {
+	result, err := client.GetObject(ctx, CreateGetObjectParams(bucket, key))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("get s3://%s/%s: %w", bucket, key, err)
 	}
+	defer result.Body.Close()
 
-	buf := bytes.NewBuffer(nil)
-	if _, err := io.Copy(buf, result.Body); err != nil {
-		return nil, err
+	data, err := io.ReadAll(result.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read s3://%s/%s: %w", bucket, key, err)
 	}
-
-	return buf.Bytes(), nil
+	return data, nil
 }

@@ -1,24 +1,38 @@
 package errors
 
 import (
-	"github.com/aws/aws-sdk-go/aws/awserr"
-	"github.com/aws/aws-sdk-go/service/s3"
+	stderrors "errors"
 	"log"
+
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/smithy-go"
 )
 
+// ErrorCode returns the AWS API error code for err (e.g. "NoSuchKey"),
+// unwrapping as needed. ok is false when err is not an AWS API error.
+func ErrorCode(err error) (code string, ok bool) {
+	var apiErr smithy.APIError
+	if stderrors.As(err, &apiErr) {
+		return apiErr.ErrorCode(), true
+	}
+	return "", false
+}
+
+// CastAWSError logs err, prefixing well-known S3 error codes.
 func CastAWSError(err error) {
-	// cast err to awserr.Error to get the Code and Message from an error.
-	if aerr, ok := err.(awserr.Error); ok {
-		switch aerr.Code() {
-		case s3.ErrCodeObjectNotInActiveTierError:
-			log.Println(s3.ErrCodeObjectNotInActiveTierError, aerr.Error())
-		case s3.ErrCodeNoSuchKey:
-			log.Println(s3.ErrCodeNoSuchKey, aerr.Error())
-		default:
-			log.Println(aerr.Error())
-		}
-	} else {
+	if err == nil {
+		return
+	}
+
+	var noSuchKey *types.NoSuchKey
+	var notInActiveTier *types.ObjectNotInActiveTierError
+
+	switch {
+	case stderrors.As(err, &notInActiveTier):
+		log.Println(notInActiveTier.ErrorCode(), err.Error())
+	case stderrors.As(err, &noSuchKey):
+		log.Println(noSuchKey.ErrorCode(), err.Error())
+	default:
 		log.Println(err.Error())
 	}
-	return
 }

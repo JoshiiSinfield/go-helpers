@@ -2,9 +2,11 @@ package s3
 
 import (
 	"bytes"
-	"github.com/aws/aws-sdk-go/aws"
-	"github.com/aws/aws-sdk-go/service/s3"
 	"path/filepath"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 func CreateGetObjectParams(bucket string, objectKey string) *s3.GetObjectInput {
@@ -39,25 +41,17 @@ func CreatePutObjectParams(buffer []byte, bucket, filePath string) *s3.PutObject
 
 func CreateSelectObjectContectParams(bucket, key, expression string) *s3.SelectObjectContentInput {
 	return &s3.SelectObjectContentInput{
-		Bucket:               aws.String(bucket),
-		Key:                  aws.String(key),
-		Expression:           aws.String(expression),
-		ExpressionType:       aws.String("SQL"),
-		InputSerialization:   nil,
-		OutputSerialization:  nil,
-		RequestProgress:      nil,
-		SSECustomerAlgorithm: nil,
-		SSECustomerKey:       nil,
-		SSECustomerKeyMD5:    nil,
-		ScanRange:            nil,
+		Bucket:         aws.String(bucket),
+		Key:            aws.String(key),
+		Expression:     aws.String(expression),
+		ExpressionType: types.ExpressionTypeSql,
 	}
 }
 
-func CreateS3InputSerializationCSV(compressionType string) *s3.InputSerialization {
-	return &s3.InputSerialization{
-		CompressionType: nil,
-		CSV: &s3.CSVInput{
-			FileHeaderInfo: aws.String("Use"),
+func CreateS3InputSerializationCSV(compressionType string) *types.InputSerialization {
+	return &types.InputSerialization{
+		CSV: &types.CSVInput{
+			FileHeaderInfo: types.FileHeaderInfoUse,
 			FieldDelimiter: aws.String(" "),
 		},
 	}

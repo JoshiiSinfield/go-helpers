@@ -2,25 +2,22 @@ package sns
 
 import (
 	"encoding/json"
-	"github.com/aws/aws-lambda-go/events"
-	"io/ioutil"
-	"log"
+	"fmt"
 	"os"
+
+	"github.com/aws/aws-lambda-go/events"
 )
 
-// used for testing to read an event from a file as an unmarshalled events.SNSEvent
-func ReadSNSEventFromFile(fileToLoad string) events.SNSEvent {
-	dir, _ := os.Getwd()
-	println(dir)
-	file, err := ioutil.ReadFile(fileToLoad)
-	if err != nil {
-		log.Panicf("Unable to read file: %v\n", err)
-	}
-
+// ReadSNSEventFromFile reads a JSON SNS event from disk. Intended for tests.
+func ReadSNSEventFromFile(fileToLoad string) (events.SNSEvent, error) {
 	var inputEvent events.SNSEvent
-	err = json.Unmarshal(file, &inputEvent)
+
+	file, err := os.ReadFile(fileToLoad)
 	if err != nil {
-		log.Panicf("Unable to unmarshall event from file to object, %v\n", err)
+		return inputEvent, fmt.Errorf("read %s: %w", fileToLoad, err)
 	}
-	return inputEvent
+	if err := json.Unmarshal(file, &inputEvent); err != nil {
+		return inputEvent, fmt.Errorf("unmarshal SNS event from %s: %w", fileToLoad, err)
+	}
+	return inputEvent, nil
 }

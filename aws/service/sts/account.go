@@ -1,19 +1,18 @@
 package sts
 
 import (
-	errorHelper "github.com/JoshiiSinfield/go-helpers/aws/errors"
-	"github.com/aws/aws-sdk-go/aws"
-	"github.com/aws/aws-sdk-go/aws/client"
-	"github.com/aws/aws-sdk-go/service/sts"
+	"context"
+	"fmt"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/sts"
 )
 
-func GetAccountNumberFromSession(session client.ConfigProvider) string {
-	stsSvc := CreateSTSClient(session)
-	input := &sts.GetCallerIdentityInput{}
-	result, err := stsSvc.GetCallerIdentity(input)
+// GetAccountNumberFromSession returns the AWS account ID for the credentials in cfg.
+func GetAccountNumberFromSession(ctx context.Context, cfg aws.Config) (string, error) {
+	result, err := CreateSTSClient(cfg).GetCallerIdentity(ctx, &sts.GetCallerIdentityInput{})
 	if err != nil {
-		errorHelper.CastAWSError(err)
+		return "", fmt.Errorf("get caller identity: %w", err)
 	}
-
-	return aws.StringValue(result.Account)
+	return aws.ToString(result.Account), nil
 }

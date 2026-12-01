@@ -2,25 +2,22 @@ package s3
 
 import (
 	"encoding/json"
-	"github.com/aws/aws-lambda-go/events"
-	"io/ioutil"
-	"log"
+	"fmt"
 	"os"
+
+	"github.com/aws/aws-lambda-go/events"
 )
 
-// used for testing to read an event from a file as an unmarshalled events.S3SEvent
-func ReadS3EventFromFile(fileToLoad string) events.S3Event {
-	dir, _ := os.Getwd()
-	println(dir)
-	file, err := ioutil.ReadFile(fileToLoad)
-	if err != nil {
-		log.Panicf("Unable to read file: %v\n", err)
-	}
-
+// ReadS3EventFromFile reads a JSON S3 event from disk. Intended for tests.
+func ReadS3EventFromFile(fileToLoad string) (events.S3Event, error) {
 	var inputEvent events.S3Event
-	err = json.Unmarshal(file, &inputEvent)
+
+	file, err := os.ReadFile(fileToLoad)
 	if err != nil {
-		log.Panicf("Unable to unmarshall event from file to object, %v\n", err)
+		return inputEvent, fmt.Errorf("read %s: %w", fileToLoad, err)
 	}
-	return inputEvent
+	if err := json.Unmarshal(file, &inputEvent); err != nil {
+		return inputEvent, fmt.Errorf("unmarshal S3 event from %s: %w", fileToLoad, err)
+	}
+	return inputEvent, nil
 }
